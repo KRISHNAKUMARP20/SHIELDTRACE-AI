@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ThreatDetectionPayload",
+  "description": "Standardized schema for reporting verifiable threat detections with supporting evidence",
+  "type": "object",
+  "required": [
+    "threat_name",
+    "threat_category",
+    "severity",
+    "detection_source",
+    "target_identifier",
+    "sha256_hash",
+    "evidence"
+  ],
+  "properties": {
+    "threat_name": {
+      "type": "string",
+      "example": "Eicar-Signature / Win32.Trojan.Agent"
+    },
+    "threat_category": {
+      "type": "string",
+      "enum": [
+        "ransomware",
+        "trojan",
+        "spyware",
+        "adware",
+        "phishing",
+        "pup",
+        "exploit",
+        "rootkit"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "critical"]
+    },
+    "detection_source": {
+      "type": "string",
+      "enum": ["clamav", "yara", "ai_model", "heuristic", "ioc_match"]
+    },
+    "target_identifier": {
+      "type": "string",
+      "description": "Relative file path or resource identifier (absolute paths sanitized to protect user privacy)"
+    },
+    "sha256_hash": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "md5_hash": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{32}$"
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["signature_or_rule", "confidence"],
+      "properties": {
+        "signature_or_rule": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "entropy": {
+          "type": "number"
+        },
+        "matched_strings": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "ai_model_details": {
+          "type": "object",
+          "properties": {
+            "model_version": { "type": "string" },
+            "logits_score": { "type": "number" },
+            "top_features": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

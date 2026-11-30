@@ -1,0 +1,141 @@
+openapi: 3.1.0
+info:
+  title: SHIELDTRACE AI Unified REST & Telemetry API
+  description: Comprehensive OpenAPI 3.1 specification for SHIELDTRACE AI Backend Services.
+  version: 1.0.0
+servers:
+  - url: https://api.shieldtrace.ai/v1
+    description: Production Gateway
+  - url: http://localhost:8000/v1
+    description: Local Development Server
+
+paths:
+  /auth/register:
+    post:
+      summary: Register a new enterprise user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, full_name]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 12
+                full_name:
+                  type: string
+      responses:
+        '201':
+          description: User created successfully
+
+  /auth/login:
+    post:
+      summary: Authenticate user or administrative session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: JWT Bearer and Refresh Token
+
+  /devices/register:
+    post:
+      summary: Register a new endpoint agent (Android, Windows, or Linux)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_identifier, hostname, platform, os_version, agent_version]
+              properties:
+                device_identifier: { type: string }
+                hostname: { type: string }
+                platform:
+                  type: string
+                  enum: [android, windows, linux]
+                os_version: { type: string }
+                agent_version: { type: string }
+      responses:
+        '200':
+          description: Device enrollment confirmed with dedicated device API token
+
+  /scans/sessions:
+    post:
+      summary: Create a new scan session
+      security:
+        - DeviceTokenAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scan_type]
+              properties:
+                scan_type:
+                  type: string
+                  enum: [quick, full, custom_path, apk_only]
+      responses:
+        '201':
+          description: Scan session created
+
+  /threats/report:
+    post:
+      summary: Ingest verified threat detection from endpoint
+      security:
+        - DeviceTokenAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreatDetectionPayload'
+      responses:
+        '200':
+          description: Threat recorded and risk scored
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    DeviceTokenAuth:
+      type: apiKey
+      in: header
+      name: X-Device-Token
+
+  schemas:
+    ThreatDetectionPayload:
+      type: object
+      required:
+        - threat_name
+        - threat_category
+        - severity
+        - detection_source
+        - target_identifier
+        - sha256_hash
+        - evidence
+      properties:
+        threat_name: { type: string }
+        threat_category: { type: string }
+        severity: { type: string, enum: [low, medium, high, critical] }
+        detection_source: { type: string, enum: [clamav, yara, ai_model, heuristic, ioc_match] }
+        target_identifier: { type: string }
+        sha256_hash: { type: string }
+        evidence: { type: object }

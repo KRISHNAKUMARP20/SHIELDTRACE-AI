@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ShieldTraceEventPayload",
+  "description": "Canonical event schema for telemetry and threat event transmission across all platform agents",
+  "type": "object",
+  "required": [
+    "event_id",
+    "timestamp",
+    "device_identifier",
+    "platform",
+    "event_type",
+    "payload"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique cryptographic UUID v4 for idempotency"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp of detection"
+    },
+    "device_identifier": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128
+    },
+    "platform": {
+      "type": "string",
+      "enum": ["android", "windows", "linux"]
+    },
+    "agent_version": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "heartbeat",
+        "file_scan_completed",
+        "threat_detected",
+        "apk_inspected",
+        "url_blocked",
+        "content_filter_blocked",
+        "network_anomaly"
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "description": "Polymorphic payload corresponding to event_type"
+    }
+  }
+}
