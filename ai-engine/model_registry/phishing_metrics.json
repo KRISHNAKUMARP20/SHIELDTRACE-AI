@@ -1,0 +1,5 @@
+{
+  "model": "phishing_url_logreg",
+  "samples": 60000,
+  "val_accuracy": 0.7964
+}

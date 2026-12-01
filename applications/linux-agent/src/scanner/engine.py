@@ -8,6 +8,8 @@ import hashlib
 import os
 import yara
 from typing import Dict, Any, List
+from scanner.ai_predictor import AIPredictor
+from scanner.threat_intel import ThreatIntelClient
 
 EICAR_YARA_RULE = r'''
 rule EICAR_Test_File {
@@ -74,8 +76,11 @@ class ScannerEngine:
         sha256.update(content)
         md5.update(content)
 
+        sha256_hex = sha256.hexdigest()
         entropy = self.calculate_entropy(content)
         matches = self.rules.match(data=content)
+        ai_result = AIPredictor.predict_and_inspect(content, entropy, os.path.basename(filepath))
+        vt_result = ThreatIntelClient.check_virustotal_hash(sha256_hex)
 
         threats = []
         for match in matches:
@@ -86,14 +91,16 @@ class ScannerEngine:
                 "strings": [s.identifier for s in match.strings] if hasattr(match, 'strings') else []
             })
 
-        is_infected = len(threats) > 0
+        is_infected = len(threats) > 0 or ai_result["is_anomalous"] or bool(vt_result and vt_result.get("is_malicious"))
 
         return {
             "file_name": os.path.basename(filepath),
             "file_size": file_size,
-            "sha256": sha256.hexdigest(),
+            "sha256": sha256_hex,
             "md5": md5.hexdigest(),
             "entropy": entropy,
             "is_infected": is_infected,
-            "threats": threats
+            "threats": threats,
+            "ai_prediction": ai_result,
+            "threat_intel": vt_result
         }

@@ -1,0 +1,6 @@
+{
+  "model": "drebin_apk_logreg",
+  "samples": 15036,
+  "features": 215,
+  "val_accuracy": 0.9661
+}

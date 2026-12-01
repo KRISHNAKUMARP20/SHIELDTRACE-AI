@@ -47,8 +47,11 @@ Thumbs.db
 
 # Logs and databases
 *.log
+*.db
 *.sqlite
 *.sqlite3
+.shieldtrace_quarantine/
+ai-engine/data/raw/
 postgres_data/
 redis_data/
 clamav_signatures/

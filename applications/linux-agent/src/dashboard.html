@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHIELDTRACE AI — Security Operations Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131a26;
+      --surface-2: #1a2333;
+      --border: #253147;
+      --text: #e6edf7;
+      --muted: #8fa3bf;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.4rem; letter-spacing: 0.04em; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .stat-label { color: var(--muted); font-size: 0.85rem; margin-bottom: 6px; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    h2 { font-size: 1.05rem; margin-bottom: 14px; color: var(--accent); }
+    .form-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input[type="text"] {
+      flex: 1;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent);
+      color: #08101c;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.9; }
+    pre {
+      background: #080c12;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 0.8rem;
+      overflow-x: auto;
+      max-height: 220px;
+      color: #cbd5e1;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .pill-safe { color: var(--green); font-weight: 600; }
+    .pill-threat { color: var(--red); font-weight: 600; }
+    .pill-warn { color: var(--amber); font-weight: 600; }
+    @media (max-width: 768px) {
+      .desktop-only { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>SHIELDTRACE AI</h1>
+        <span class="badge" id="status-badge">Connecting...</span>
+      </div>
+      <div style="color: var(--muted); font-size: 0.85rem;" id="sys-metrics">
+        CPU: --% | RAM: --% | Data Speed: -- KB/s
+      </div>
+    </header>
+
+    <div class="grid-4">
+      <div class="card">
+        <div class="stat-label">Total Scanned Files</div>
+        <div class="stat-value" id="stat-scans">0</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Threats Detected</div>
+        <div class="stat-value" style="color: var(--red);" id="stat-threats">0</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Blocked URLs / Domains</div>
+        <div class="stat-value" style="color: var(--amber);" id="stat-blocked">0</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Device &amp; OS Agent</div>
+        <div class="stat-value" id="stat-os" style="font-size: 1.05rem; padding-top: 4px;">Detecting...</div>
+        <div id="stat-host" style="color: var(--muted); font-size: 0.8rem; margin-top: 4px;">--</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card desktop-only">
+        <h2>File &amp; Malware Scanner (YARA + Entropy)</h2>
+        <div class="form-row">
+          <input type="text" id="file-path-input" placeholder="/path/to/file" />
+          <button onclick="scanFile()">Scan File</button>
+        </div>
+        <pre id="file-output">Enter a local file path to run YARA &amp; hash inspection.</pre>
+      </div>
+
+      <div class="card">
+        <h2>URL &amp; Phishing / Adult Filter</h2>
+        <div class="form-row">
+          <input type="text" id="url-input" placeholder="http://secure-login-paypal.com.account-update.buzz/login" />
+          <button onclick="inspectUrl()">Inspect URL</button>
+        </div>
+        <pre id="url-output">Enter a URL to run phishing &amp; domain sinkhole checks.</pre>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 24px;">
+      <h2>Auto Download Protection &amp; Full Device Scanner</h2>
+      <div class="form-row" style="align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+        <span style="color: var(--muted); font-size: 0.9rem;">
+          New downloads are automatically scanned. Clean files are <strong style="color: var(--green);">ALLOWED</strong>; infected files are <strong style="color: var(--red);">BLOCKED &amp; QUARANTINED</strong>.
+        </span>
+        <button id="full-scan-btn" onclick="runFullDeviceScan()" style="background: var(--green); color: #05130a; padding: 10px 20px;">
+          Start Full Device Scan
+        </button>
+      </div>
+
+      <div id="scan-progress-box" style="display: none; margin: 14px 0; padding: 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 8px;">
+          <span id="scan-stage-label" style="color: var(--accent); font-weight: 600;">Initializing scan...</span>
+          <span id="scan-pct-label" style="color: var(--muted);">0%</span>
+        </div>
+        <div style="width: 100%; height: 8px; background: #0b0f17; border-radius: 999px; overflow: hidden; margin-bottom: 10px;">
+          <div id="scan-progress-bar" style="width: 0%; height: 100%; background: var(--accent); transition: width 0.35s ease;"></div>
+        </div>
+        <div id="scan-steps-visual" style="font-size: 0.82rem; color: var(--muted); display: grid; gap: 4px;">
+          <div id="step-1-ind">○ Step 1: Downloads &amp; User Folders</div>
+          <div id="step-2-ind">○ Step 2: Installed Applications &amp; Packages</div>
+          <div id="step-3-ind">○ Step 3: Active Network Ports &amp; Listeners</div>
+        </div>
+      </div>
+
+      <pre id="downloads-output">Click "Start Full Device Scan" to scan your entire device step-by-step.</pre>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Recent File Scans</h2>
+        <table>
+          <thead>
+            <tr><th>File</th><th>Entropy</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="recent-scans-body"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Recent URL Inspections</h2>
+        <table>
+          <thead>
+            <tr><th>Domain</th><th>Category</th><th>Risk</th></tr>
+          </thead>
+          <tbody id="recent-urls-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function refreshDashboard() {
+      try {
+        const [healthRes, statsRes, historyRes] = await Promise.all([
+          fetch('/health'),
+          fetch('/api/v1/stats'),
+          fetch('/api/v1/history')
+        ]);
+        const health = await healthRes.json();
+        const stats = await statsRes.json();
+        const history = await historyRes.json();
+
+        document.getElementById('status-badge').textContent = health.live_monitor_active
+          ? 'LIVE MONITORING ACTIVE'
+          : health.status.toUpperCase();
+        const dataSpeed = (Number(health.net_down_kbps || 0) + Number(health.net_up_kbps || 0)).toFixed(1);
+        document.getElementById('sys-metrics').textContent =
+          `CPU: ${health.cpu_usage_pct}% | RAM: ${health.ram_usage_pct}% | Data Speed: ${dataSpeed} KB/s`;
+        document.getElementById('stat-os').textContent = `${health.platform} ${health.os_version}`;
+        document.getElementById('stat-host').textContent = `Host: ${health.hostname} (${health.arch})`;
+
+        document.getElementById('stat-scans').textContent = stats.total_scanned_files;
+        document.getElementById('stat-threats').textContent = stats.threats_detected;
+        document.getElementById('stat-blocked').textContent = stats.threats_blocked_network;
+
+        const scansBody = document.getElementById('recent-scans-body');
+        scansBody.innerHTML = history.scans.map(s => `
+          <tr>
+            <td>${s.file_name}</td>
+            <td>${s.entropy ?? '-'}</td>
+            <td class="${s.is_infected ? 'pill-threat' : 'pill-safe'}">
+              ${s.is_infected ? 'INFECTED' : 'CLEAN'}
+            </td>
+            <td class="${s.action === 'BLOCKED' ? 'pill-threat' : 'pill-safe'}">
+              ${s.action || (s.is_infected ? 'BLOCKED' : 'ALLOWED')}
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" style="color:var(--muted)">No scans yet</td></tr>';
+
+        const urlsBody = document.getElementById('recent-urls-body');
+        urlsBody.innerHTML = history.filters.map(f => `
+          <tr>
+            <td>${f.domain}</td>
+            <td class="${f.category === 'safe' ? 'pill-safe' : 'pill-warn'}">${f.category.toUpperCase()}</td>
+            <td>${f.risk_score}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="3" style="color:var(--muted)">No URLs inspected yet</td></tr>';
+      } catch (err) {
+        document.getElementById('status-badge').textContent = 'OFFLINE';
+      }
+    }
+
+    async function scanFile() {
+      const filepath = document.getElementById('file-path-input').value.trim();
+      const out = document.getElementById('file-output');
+      const res = await fetch('/api/v1/scan/file', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filepath })
+      });
+      const data = await res.json();
+      if (data.error) {
+        out.style.color = 'var(--amber)';
+        out.textContent = `⚠ ${data.error}`;
+      } else if (data.is_directory) {
+        if (data.is_infected) {
+          out.style.color = 'var(--red)';
+          out.textContent =
+            `✕ THREATS FOUND IN FOLDER — ${data.directory}\n` +
+            `  • Files Scanned: ${data.files_scanned} | Threats Blocked/Quarantined: ${data.threats_detected}`;
+        } else {
+          out.style.color = 'var(--green)';
+          out.textContent =
+            `✓ FOLDER CLEAN — ${data.directory}\n` +
+            `  • Files Scanned: ${data.files_scanned} | 0 threats found (All ALLOWED)`;
+        }
+      } else if (data.is_infected) {
+        out.style.color = 'var(--red)';
+        const threatName = (data.threats && data.threats[0]?.rule) || data.ai_prediction?.predicted_attack_type || 'Malicious Threat';
+        out.textContent =
+          `✕ THREAT DETECTED — ${data.file_name} (${data.file_size} bytes)\n` +
+          `  • Verdict: BLOCKED / INFECTED\n` +
+          `  • Threat: ${threatName}\n` +
+          `  • SHA-256: ${data.sha256}`;
+      } else {
+        out.style.color = 'var(--green)';
+        out.textContent =
+          `✓ SAFE FILE — ${data.file_name} (${data.file_size} bytes)\n` +
+          `  • Verdict: CLEAN / ALLOWED (No malware or zero-day anomaly)\n` +
+          `  • Entropy: ${data.entropy} | SHA-256: ${data.sha256.slice(0, 16)}...`;
+      }
+      refreshDashboard();
+    }
+
+    async function inspectUrl() {
+      const url = document.getElementById('url-input').value.trim();
+      const out = document.getElementById('url-output');
+      const res = await fetch('/api/v1/filter/url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+      const data = await res.json();
+      if (data.error) {
+        out.style.color = 'var(--amber)';
+        out.textContent = `⚠ ${data.error}`;
+      } else if (data.is_adult_blocked || data.is_phishing) {
+        out.style.color = 'var(--red)';
+        const reason = data.is_adult_blocked
+          ? 'Adult / Restricted Domain'
+          : `Phishing Detected (Risk: ${Math.round(data.phishing_risk_score * 100)}%${data.brand_impersonated ? ', Brand: ' + data.brand_impersonated : ''})`;
+        out.textContent =
+          `✕ BLOCKED URL — ${data.domain}\n` +
+          `  • Reason: ${reason}\n` +
+          `  • URL: ${data.url}`;
+      } else {
+        out.style.color = 'var(--green)';
+        out.textContent =
+          `✓ SAFE URL — ${data.domain}\n` +
+          `  • Verdict: ALLOWED (No phishing or adult content detected)\n` +
+          `  • URL: ${data.url}`;
+      }
+      refreshDashboard();
+    }
+
+    async function runFullDeviceScan() {
+      const btn = document.getElementById('full-scan-btn');
+      const box = document.getElementById('scan-progress-box');
+      const bar = document.getElementById('scan-progress-bar');
+      const stage = document.getElementById('scan-stage-label');
+      const pct = document.getElementById('scan-pct-label');
+      const out = document.getElementById('downloads-output');
+
+      const s1 = document.getElementById('step-1-ind');
+      const s2 = document.getElementById('step-2-ind');
+      const s3 = document.getElementById('step-3-ind');
+
+      btn.disabled = true;
+      btn.textContent = 'Scanning Device...';
+      box.style.display = 'block';
+      s1.textContent = '● Step 1: Scanning Downloads & User Folders...';
+      s1.style.color = 'var(--accent)';
+      s2.textContent = '○ Step 2: Installed Applications & Packages';
+      s2.style.color = 'var(--muted)';
+      s3.textContent = '○ Step 3: Active Network Ports & Listeners';
+      s3.style.color = 'var(--muted)';
+      bar.style.width = '25%';
+      pct.textContent = '25%';
+      stage.textContent = 'Step 1/3: Scanning Downloads & User Folders...';
+
+      try {
+        const resPromise = fetch('/api/v1/scan/full-device', { method: 'POST' });
+
+        const step2Timer = setTimeout(() => {
+          s1.textContent = '✓ Step 1: Downloads & User Folders';
+          s1.style.color = 'var(--green)';
+          s2.textContent = '● Step 2: Auditing Installed Applications & Packages...';
+          s2.style.color = 'var(--accent)';
+          bar.style.width = '65%';
+          pct.textContent = '65%';
+          stage.textContent = 'Step 2/3: Auditing Installed Apps...';
+        }, 400);
+
+        const res = await resPromise;
+        clearTimeout(step2Timer);
+        const data = await res.json();
+
+        s1.textContent = '✓ Step 1: Downloads & User Folders';
+        s1.style.color = 'var(--green)';
+        s2.textContent = '✓ Step 2: Installed Applications & Packages';
+        s2.style.color = 'var(--green)';
+        s3.textContent = '✓ Step 3: Active Network Ports & Listeners';
+        s3.style.color = 'var(--green)';
+        bar.style.width = '100%';
+        pct.textContent = '100%';
+        stage.textContent = data.unwanted_items_count === 0
+          ? 'Scan Complete — Device Clean (0 unwanted files or apps found)'
+          : `Scan Complete — ${data.unwanted_items_count} unwanted/flagged item(s) found.`;
+
+        if (data.unwanted_items_count === 0) {
+          out.style.color = 'var(--green)';
+          out.textContent =
+            `✓ DEVICE CLEAN — No unwanted files, malware, or suspicious applications found.\n` +
+            `  • Device: ${data.device.os_name} (${data.device.hostname})\n` +
+            `  • Step 1 (Downloads & Folders): ${data.steps[0].files_scanned} files scanned, 0 threats\n` +
+            `  • Step 2 (Installed Apps): ${data.steps[1].apps_checked} packages audited, 0 unwanted\n` +
+            `  • Step 3 (Network Ports): ${data.steps[2].listening_ports} active listener(s) checked`;
+        } else {
+          out.style.color = 'var(--red)';
+          out.textContent = JSON.stringify(data, null, 2);
+        }
+        refreshDashboard();
+      } catch (e) {
+        stage.textContent = 'Scan failed';
+        out.textContent = 'Error running full device scan: ' + e;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Start Full Device Scan';
+      }
+    }
+
+    refreshDashboard();
+    setInterval(refreshDashboard, 1000);
+  </script>
+</body>
+</html>
