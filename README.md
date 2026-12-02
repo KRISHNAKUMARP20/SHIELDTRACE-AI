@@ -1,65 +1,296 @@
-# SHIELDTRACE AI
+# 🛡️ SHIELDTRACE AI
+### AI-Powered Cross-Platform Cybersecurity & Digital Protection Platform
 
-> **Next-Generation Real AI-Powered Cybersecurity Platform for Android, Windows, and Linux**
+**SHIELDTRACE AI** is an intelligent cybersecurity platform designed to help protect Android devices, Windows computers, and Linux systems from malware, phishing, suspicious applications, and other digital threats.
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Architecture](https://img.shields.io/badge/Architecture-Modular_Monolith-emerald.svg)](docs/system-architecture.md)
-[![Verification](https://img.shields.io/badge/Status-Architecture_Reviewed-success.svg)](docs/testing-strategy.md)
-
----
-
-## 1. Project Overview
-SHIELDTRACE AI is an enterprise-grade endpoint security, vulnerability scanning, and threat intelligence system. Built without synthetic mocks or simulated scan delays, it provides genuine evidence-based endpoint defense across:
-- **Android**: Scoped storage file scans, non-root APK package inspection, and transparent DNS loopback protection via `VpnService`.
-- **Windows**: Windows Background Service (`LocalSystem`), Win32 I/O file monitoring, and Windows Filtering Platform network enforcement.
-- **Linux / Parrot OS**: Real-time `inotify` kernel monitoring, UNIX domain socket ClamAV daemon integration, and network connection auditing.
-- **Backend & AI Engine**: FastAPI modular monolith, PostgreSQL 16 persistence, Redis event broker, and PyTorch multi-head threat classifier.
+It combines traditional security engines with AI-based threat analysis, real-time alerts, application scanning, and adult-content filtering to create a safer digital environment.
 
 ---
 
-## 2. Monorepo Directory Architecture
-```
+## 🚀 Project Vision
+
+Build a unified security platform that detects suspicious digital activities, analyzes potential threats, and provides understandable security alerts across multiple devices.
+
+**Supported Platforms**
+- Android
+- Windows
+- Linux (including Parrot OS)
+- Chrome and Firefox browser protection
+- Centralized web dashboard
+
+## ✨ Core Features
+
+### 1. AI-Powered Threat Detection
+- AI-assisted malware classification.
+- Suspicious file and application analysis.
+- Phishing URL detection.
+- Threat risk scoring.
+- Explainable detection results.
+
+### 2. Device Security Scanner
+- Scan accessible files and folders.
+- Detect suspicious APK and executable files.
+- Analyze file hashes and metadata.
+- Identify potentially dangerous applications.
+- Generate scan reports.
+
+### 3. APK Security Analysis
+- APK package information analysis.
+- Permission analysis.
+- Suspicious component detection.
+- Malware signature checking.
+- APK risk classification.
+
+### 4. Intelligent Phishing Protection
+- Suspicious URL detection.
+- Malicious website warnings.
+- Phishing link analysis.
+- QR code URL inspection.
+- Browser-based protection.
+
+### 5. Adult Content Filtering
+- Adult-domain blocking.
+- SafeSearch configuration.
+- Browser content filtering.
+- AI-assisted content classification.
+- Configurable protection settings.
+
+### 6. Real-Time Threat Alerts
+- Suspicious activity notifications.
+- Malware detection alerts.
+- Phishing warnings.
+- Device security status.
+- Threat history and reports.
+
+### 7. Centralized Web Dashboard
+- Monitor connected devices.
+- View scan results.
+- Review detected threats.
+- Manage protection settings.
+- Access security reports.
+
+## 🧠 AI & Innovation
+
+SHIELDTRACE AI aims to combine multiple security signals to identify suspicious activity and estimate potential threats.
+
+**Planned AI capabilities:**
+- Malware classification.
+- Phishing detection.
+- URL risk prediction.
+- Application behavior analysis.
+- Explainable threat scoring.
+- Cross-device threat correlation.
+
+The research direction is to correlate related threat signals across devices and time, helping users understand possible attack patterns earlier.
+
+## 🏗️ Technology Stack
+
+| Component | Technology |
+|---|---|
+| Android Application | Kotlin, Jetpack Compose |
+| Windows Agent | C#, .NET |
+| Linux Agent | Python |
+| Backend | Python, FastAPI |
+| AI / Machine Learning | Python, PyTorch, Scikit-learn |
+| Web Dashboard | React, TypeScript |
+| Database | PostgreSQL |
+| Malware Scanning | ClamAV |
+| Browser Extension | JavaScript, HTML, CSS |
+| Deployment | Docker |
+
+## 📂 Project Architecture
+
+```text
 SHIELDTRACE-AI/
+│
 ├── applications/
-│   ├── android-app/       # Kotlin + Jetpack Compose Android Client
-│   ├── windows-agent/     # .NET 8 (C#) Native Background Service & UI
-│   └── linux-agent/       # Python 3.11 + Rust Linux/Parrot OS Daemon
-├── ai-engine/             # PyTorch Threat Classifiers & Feature Extractors
-├── backend/               # FastAPI Modular Monolith (Async Core)
-├── browser-extension/     # Chromium MV3 Content & Phishing Filter
-├── database/              # PostgreSQL 16 Schemas, Migrations & Seeds
-├── docs/                  # System Architecture, Threat Models & OS Limitations
-├── infrastructure/        # Docker, Nginx, Prometheus & Monitoring
-├── security-engines/      # ClamAV, YARA, APK Parser & Domain Sinkhole
-├── shared/                # Canonical API OpenAPI & JSON Event Schemas
-├── web-dashboard/         # React + TypeScript + Vite Management Console
-└── tests/                 # Unit, Integration & End-to-End Test Matrix
+│   ├── android-app/
+│   ├── windows-agent/
+│   └── linux-agent/
+│
+├── backend/
+│   ├── api/
+│   ├── authentication/
+│   ├── device-management/
+│   ├── threat-detection/
+│   ├── scan-management/
+│   └── notifications/
+│
+├── ai-engine/
+│   ├── malware-detection/
+│   ├── phishing-detection/
+│   ├── apk-analysis/
+│   ├── risk-prediction/
+│   └── explainability/
+│
+├── security-engines/
+│   ├── file-scanner/
+│   ├── apk-analyzer/
+│   ├── url-protection/
+│   ├── network-monitor/
+│   └── content-filter/
+│
+├── browser-extension/
+│
+├── web-dashboard/
+│
+├── database/
+│
+├── infrastructure/
+│
+├── tests/
+│
+├── docs/
+│
+├── docker-compose.yml
+├── .env.example
+└── README.md
 ```
 
----
+## ⚙️ Installation & Development
 
-## 3. Technology Stack
-- **Backend**: Python 3.11, FastAPI, SQLAlchemy 2 (asyncpg), Alembic, Pydantic v2
-- **Persistence**: PostgreSQL 16, Redis 7, MinIO
-- **AI / ML**: PyTorch, ONNX Runtime, LightGBM, HuggingFace Tokenizers
-- **Security Primitives**: ClamAV (`clamd`), YARA, Androguard, Linux `inotify`, Win32 `ReadDirectoryChangesW`
-- **Clients**:
-  - Android: Kotlin 1.9+, Jetpack Compose, Material 3, Room, OkHttp
-  - Windows: C# / .NET 8, WPF / WinUI 3
-  - Linux: Python 3.11, systemd, `inotify`
+### Linux / Parrot OS
 
----
+Install the initial development dependencies:
 
-## 4. Setup & Initialization
 ```bash
-# 1. Clone repository & configure environment
-cp .env.example .env
+sudo apt update
 
-# 2. Launch supporting data stores and ClamAV daemon
-make up
-
-# 3. Verify services
-docker compose ps
+sudo apt install -y \
+git python3 python3-pip python3-venv \
+clamav clamav-daemon curl unzip
 ```
 
-Detailed architectural blueprints, threat modeling, and permission guidelines are available under [`docs/`](docs/).
+Update ClamAV signatures:
+
+```bash
+sudo freshclam
+```
+
+Check the installation:
+
+```bash
+clamscan --version
+```
+
+Clone the repository:
+
+```bash
+git clone https://github.com/YOUR_USERNAME/SHIELDTRACE-AI.git
+
+cd SHIELDTRACE-AI
+```
+
+Create a Python virtual environment for the backend:
+
+```bash
+cd backend
+
+python3 -m venv venv
+
+source venv/bin/activate
+
+pip install fastapi uvicorn python-multipart
+```
+
+Start the initial backend development server:
+
+```bash
+uvicorn main:app --reload
+```
+
+*Note: The backend server command requires `main.py` and its application entry point to be implemented first. The complete platform is under development.*
+
+## 🔍 Detection Result Categories
+
+| Result | Meaning |
+|---|---|
+| Safe | No known threat detected |
+| Suspicious | Potentially harmful indicators found |
+| Malicious | Strong evidence of a threat |
+| Unknown | Insufficient evidence for classification |
+
+Detection results are based on available signatures, analysis, and model confidence. A Safe result does not guarantee that a file is completely harmless.
+
+## 🗺️ Development Roadmap
+
+- [ ] Project architecture and documentation
+- [ ] Linux security scanner
+- [ ] APK static analysis engine
+- [ ] ClamAV integration
+- [ ] FastAPI backend
+- [ ] PostgreSQL database
+- [ ] Windows security agent
+- [ ] Android security application
+- [ ] AI malware detection
+- [ ] AI phishing detection
+- [ ] Adult-content filtering
+- [ ] Browser extension
+- [ ] Centralized web dashboard
+- [ ] Cross-device threat intelligence
+- [ ] Notifications and security reports
+- [ ] Platform testing and release builds
+
+## 🔐 Security & Privacy
+
+SHIELDTRACE AI follows a privacy-conscious development approach:
+
+- No bundled unwanted applications.
+- No hidden installation.
+- Explicit permission requests.
+- Secure communication with the backend.
+- Protection of user data.
+- Transparent scan reports.
+- Safe handling of suspicious files.
+- No execution of unknown files during scanning.
+
+Platform permissions and operating-system restrictions determine which files, applications, and activities can be inspected.
+
+## 🧪 Testing
+
+Testing will include:
+
+- EICAR antivirus test files.
+- Safe APK samples.
+- Controlled phishing test URLs.
+- Unit and integration testing.
+- Cross-platform compatibility testing.
+- Performance and security testing.
+
+No real malware should be executed on a normal development device.
+
+## 🎯 Project Goals
+
+1. Build a practical cross-platform cybersecurity solution.
+2. Integrate AI into real threat-analysis workflows.
+3. Provide understandable security alerts.
+4. Improve protection against suspicious applications and phishing.
+5. Offer configurable digital content filtering.
+6. Provide centralized security management.
+
+## 🤝 Contributions
+
+Contributions, suggestions, bug reports, and feature requests are welcome.
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Implement and test your changes.
+4. Submit a pull request.
+
+## 📌 Project Status
+
+**Development Status:** Planning and initial implementation
+
+SHIELDTRACE AI is an evolving project. Features will be marked as completed only after implementation and testing.
+
+## 👨‍💻 Developer
+
+**KRISHNAKUMAR (KK)**
+
+GitHub: https://github.com/KRISHNAKUMARP20
+
+Portfolio: https://krishnakumarp.netlify.app
+
+---
+
+*SHIELDTRACE AI — Detect Threats. Understand Risks. Protect Devices.*
