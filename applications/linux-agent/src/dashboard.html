@@ -212,19 +212,34 @@
         </table>
       </div>
     </div>
+
+    <div class="card" style="margin-top: 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0;">Quarantine Vault &amp; Security Audit Report</h2>
+        <a href="/api/v1/reports/export" style="background:var(--accent); color:#08101c; padding:8px 14px; border-radius:6px; font-weight:600; text-decoration:none; font-size:0.85rem;">Download Security Report (CSV)</a>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Quarantined File</th><th>Size (bytes)</th><th>Action</th></tr>
+        </thead>
+        <tbody id="quarantine-body"></tbody>
+      </table>
+    </div>
   </div>
 
   <script>
     async function refreshDashboard() {
       try {
-        const [healthRes, statsRes, historyRes] = await Promise.all([
+        const [healthRes, statsRes, historyRes, qRes] = await Promise.all([
           fetch('/health'),
           fetch('/api/v1/stats'),
-          fetch('/api/v1/history')
+          fetch('/api/v1/history'),
+          fetch('/api/v1/quarantine')
         ]);
         const health = await healthRes.json();
         const stats = await statsRes.json();
         const history = await historyRes.json();
+        const qData = await qRes.json();
 
         document.getElementById('status-badge').textContent = health.live_monitor_active
           ? 'LIVE MONITORING ACTIVE'
@@ -261,6 +276,15 @@
             <td>${f.risk_score}</td>
           </tr>
         `).join('') || '<tr><td colspan="3" style="color:var(--muted)">No URLs inspected yet</td></tr>';
+
+        const qBody = document.getElementById('quarantine-body');
+        qBody.innerHTML = (qData.items || []).map(q => `
+          <tr>
+            <td>${q.name}</td>
+            <td>${q.size_bytes}</td>
+            <td><button onclick="deleteQuarantine('${q.name}')" style="background:var(--red); color:#fff; padding:4px 10px; font-size:0.78rem;">Delete</button></td>
+          </tr>
+        `).join('') || '<tr><td colspan="3" style="color:var(--muted)">Quarantine vault is empty</td></tr>';
       } catch (err) {
         document.getElementById('status-badge').textContent = 'OFFLINE';
       }
@@ -305,7 +329,16 @@
           `  • Verdict: CLEAN / ALLOWED (No malware or zero-day anomaly)\n` +
           `  • Entropy: ${data.entropy} | SHA-256: ${data.sha256.slice(0, 16)}...`;
       }
+      async function deleteQuarantine(name) {
+      await fetch('/api/v1/quarantine/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      });
       refreshDashboard();
+    }
+
+    refreshDashboard();
     }
 
     async function inspectUrl() {
@@ -336,7 +369,16 @@
           `  • Verdict: ALLOWED (No phishing or adult content detected)\n` +
           `  • URL: ${data.url}`;
       }
+      async function deleteQuarantine(name) {
+      await fetch('/api/v1/quarantine/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      });
       refreshDashboard();
+    }
+
+    refreshDashboard();
     }
 
     async function runFullDeviceScan() {
@@ -405,7 +447,16 @@
           out.style.color = 'var(--red)';
           out.textContent = JSON.stringify(data, null, 2);
         }
-        refreshDashboard();
+        async function deleteQuarantine(name) {
+      await fetch('/api/v1/quarantine/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      });
+      refreshDashboard();
+    }
+
+    refreshDashboard();
       } catch (e) {
         stage.textContent = 'Scan failed';
         out.textContent = 'Error running full device scan: ' + e;
@@ -413,6 +464,15 @@
         btn.disabled = false;
         btn.textContent = 'Start Full Device Scan';
       }
+    }
+
+    async function deleteQuarantine(name) {
+      await fetch('/api/v1/quarantine/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      });
+      refreshDashboard();
     }
 
     refreshDashboard();

@@ -10,7 +10,7 @@ import socket
 import platform
 import subprocess
 import psutil
-from flask import Flask, jsonify, request, send_file
+from flask import Flask, jsonify, request, send_file, Response
 
 from scanner.engine import ScannerEngine
 from scanner.ai_predictor import AIPredictor
@@ -276,6 +276,59 @@ def inspect_code():
     entropy = ScannerEngine.calculate_entropy(raw)
     result = AIPredictor.predict_and_inspect(raw, entropy, "inline_snippet")
     return jsonify(result)
+
+@app.route("/api/v1/quarantine", methods=["GET"])
+def list_quarantine():
+    qdir = download_monitor.quarantine_dir
+    items = []
+    if os.path.exists(qdir):
+        for name in sorted(os.listdir(qdir)):
+            full_p = os.path.join(qdir, name)
+            if os.path.isfile(full_p):
+                items.append({"name": name, "size_bytes": os.path.getsize(full_p)})
+    return jsonify({"quarantine_dir": qdir, "items": items})
+
+@app.route("/api/v1/quarantine/delete", methods=["POST"])
+def delete_quarantine():
+    name = (request.get_json(force=True).get("name") or "").strip()
+    target = os.path.join(download_monitor.quarantine_dir, os.path.basename(name))
+    if not name or not os.path.isfile(target):
+        return jsonify({"error": "Quarantined file not found"}), 404
+    os.chmod(target, 0o600)
+    os.remove(target)
+    return jsonify({"status": "deleted", "name": name})
+
+@app.route("/api/v1/reports/export", methods=["GET"])
+def export_report():
+    import csv
+    import io
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Type", "Target / Name", "Status / Category", "Details / Risk", "Timestamp"])
+
+    for s in db.get_recent_scans(limit=100):
+        writer.writerow([
+            "FILE_SCAN",
+            s.get("file_name", ""),
+            s.get("action", "ALLOWED"),
+            f"Infected={s.get('is_infected')} | Entropy={s.get('entropy')} | SHA256={s.get('sha256', '')}",
+            s.get("scanned_at", "")
+        ])
+
+    for f in db.get_recent_filters(limit=100):
+        writer.writerow([
+            "URL_FILTER",
+            f.get("url", ""),
+            f.get("category", "safe").upper(),
+            f"Domain={f.get('domain', '')} | Risk={f.get('risk_score', 0)}",
+            f.get("intercepted_at", "")
+        ])
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=shieldtrace_security_report.csv"}
+    )
 
 if __name__ == "__main__":
     port = int(os.environ.get("SHIELDTRACE_PORT", "8888"))
